@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-md-7 col-lg-5">
+    <div class="card shadow-sm border-2 border-success">
+      <div class="card-body p-4">
+        <h1 class="h3 fw-bold text-center mb-2">{{ t('login_title') }}</h1>
+        <p class="text-muted text-center mb-4">{{ t('login_subtitle') }}</p>
+
+        <form method="POST" action="{{ url_for('auth.login') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <div class="mb-3">
+            <label for="member_number" class="form-label fw-bold">{{ t('member_number') }}</label>
+            <input type="text" id="member_number" name="member_number" class="form-control form-control-lg"
+                   placeholder="e.g. M-005" required autofocus>
+          </div>
+          <div class="mb-4">
+            <label for="credential" class="form-label fw-bold">{{ t('pin_or_password') }}</label>
+            <input type="password" id="credential" name="credential" class="form-control form-control-lg"
+                   placeholder="e.g. 1234" required>
+          </div>
+          <button type="submit" class="btn btn-success btn-lg w-100 fw-bold">{{ t('sign_in') }}</button>
+        </form>
+
+        <details class="mt-4 small text-muted">
+          <summary class="fw-bold" style="cursor:pointer;">Demo Accounts (Quick Reference)</summary>
+          <ul class="mt-2 mb-0">
+            <li><strong>Elderly Member:</strong> <code>M-005</code> / PIN <code>1234</code> (Mama Wanjiku)</li>
+            <li><strong>Treasurer:</strong> <code>M-002</code> / <code>treas123</code> (Mama Rose)</li>
+            <li><strong>Chairperson:</strong> <code>M-001</code> / <code>chair123</code> (Mama Wambui)</li>
+            <li><strong>Secretary:</strong> <code>M-003</code> / <code>sec123</code> (Mama Chebet)</li>
+            <li><strong>Admin:</strong> <code>ADM-001</code> / <code>admin123</code></li>
+          </ul>
+        </details>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

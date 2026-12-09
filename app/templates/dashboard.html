@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+  <div>
+    <h1 class="h2 fw-bold mb-0">{{ chama.name }} &mdash; {{ t('nav_dashboard') }}</h1>
+    <div class="text-muted">{{ chama.village_area }} | KSh {{ "%.0f"|format(chama.contribution_amount) }} ({{ chama.frequency }}) | {{ active_count }} Active Members</div>
+  </div>
+  <div class="d-flex gap-2">
+    {% if current_user.role in ('TREASURER', 'ADMIN') %}
+      <a href="{{ url_for('finance.contributions') }}" class="btn btn-success fw-bold">+ {{ t('record_contribution') }}</a>
+    {% endif %}
+    <a href="{{ url_for('finance.schedule') }}" class="btn btn-primary fw-bold">{{ t('nav_schedule') }}</a>
+  </div>
+</div>
+
+<!-- Anomaly & Shortfall Alerts -->
+{% for a in anomalies %}
+  <div class="alert alert-{{ a.level }} fw-bold">
+    &#9888; {{ a.message_sw if current_lang == 'sw' else a.message_en }}
+  </div>
+{% endfor %}
+
+{% if group_report %}
+<div class="row g-3 mb-4">
+  <div class="col-md-3">
+    <div class="card border-2 border-primary h-100"><div class="card-body">
+      <div class="small text-muted fw-bold">Expected To Date (Wk 1-{{ group_report.current_period }})</div>
+      <div class="h4 fw-bold mt-1">KSh {{ "{:,.2f}".format(group_report.total_expected_to_date) }}</div>
+    </div></div>
+  </div>
+  <div class="col-md-3">
+    <div class="card border-2 border-success h-100"><div class="card-body">
+      <div class="small text-muted fw-bold">Actual Collected</div>
+      <div class="h4 fw-bold text-success mt-1">KSh {{ "{:,.2f}".format(group_report.total_actual_collected) }}</div>
+    </div></div>
+  </div>
+  <div class="col-md-3">
+    <div class="card border-2 border-danger h-100"><div class="card-body">
+      <div class="small text-muted fw-bold">Total Shortfall</div>
+      <div class="h4 fw-bold text-danger mt-1">KSh {{ "{:,.2f}".format(group_report.total_shortfall_to_date) }}</div>
+    </div></div>
+  </div>
+  <div class="col-md-3">
+    <div class="card border-2 border-dark h-100"><div class="card-body">
+      <div class="small text-muted fw-bold">Payouts Disbursed</div>
+      <div class="h4 fw-bold mt-1">KSh {{ "{:,.2f}".format(group_report.total_payouts_disbursed) }}</div>
+    </div></div>
+  </div>
+</div>
+{% endif %}
+
+{% if period_summary %}
+<div class="card mb-4">
+  <div class="card-header fw-bold bg-light">
+    Current Period: Week {{ period_summary.period_number }} &mdash; Beneficiary: {{ period_summary.beneficiary_schedule.member.full_name }}
+  </div>
+  <div class="card-body">
+    <p class="mb-2">
+      <strong>{{ t('expected_pool') }}:</strong> KSh {{ "{:,.2f}".format(period_summary.expected_pool) }} |
+      <strong>{{ t('actual_collected') }}:</strong> KSh {{ "{:,.2f}".format(period_summary.actual_collected) }} |
+      <strong>{{ t('shortfall') }}:</strong>
+      <span class="{{ 'text-danger fw-bold' if period_summary.shortfall > 0 else 'text-success fw-bold' }}">
+        KSh {{ "{:,.2f}".format(period_summary.shortfall) }}
+      </span>
+    </p>
+    <p class="mb-0">
+      Paid: <strong>{{ period_summary.paid_members|length }}</strong> |
+      Pending / Unpaid: <strong>{{ period_summary.unpaid_members|length + period_summary.partial_members|length }}</strong>
+      {% if pending_swaps %}
+        | <a href="{{ url_for('finance.schedule') }}" class="badge bg-warning text-dark text-decoration-none">
+            {{ pending_swaps|length }} Pending Swap Approval
+          </a>
+      {% endif %}
+    </p>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

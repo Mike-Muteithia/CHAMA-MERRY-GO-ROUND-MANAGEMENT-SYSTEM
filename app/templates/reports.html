@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+  <div>
+    <h1 class="h2 fw-bold mb-0">{{ report.chama.name }} &mdash; Financial Report</h1>
+    <div class="text-muted">{{ report.cycle.cycle_name }}</div>
+  </div>
+  <div class="d-flex gap-2 no-print">
+    <a href="{{ url_for('reports.export_csv') }}" class="btn btn-success fw-bold">{{ t('export_csv') }}</a>
+    <button onclick="window.print()" class="btn btn-dark fw-bold">{{ t('print_page') }}</button>
+  </div>
+</div>
+
+<div class="row g-3 mb-4 text-center">
+  <div class="col-md-3"><div class="card p-3"><strong>Expected To Date</strong><span class="fs-4 fw-bold">KSh {{ "{:,.2f}".format(report.total_expected_to_date) }}</span></div></div>
+  <div class="col-md-3"><div class="card p-3"><strong>Actual Collected</strong><span class="fs-4 fw-bold text-success">KSh {{ "{:,.2f}".format(report.total_actual_collected) }}</span></div></div>
+  <div class="col-md-3"><div class="card p-3"><strong>Shortfall To Date</strong><span class="fs-4 fw-bold text-danger">KSh {{ "{:,.2f}".format(report.total_shortfall_to_date) }}</span></div></div>
+  <div class="col-md-3"><div class="card p-3"><strong>Total Payouts Made</strong><span class="fs-4 fw-bold">KSh {{ "{:,.2f}".format(report.total_payouts_disbursed) }}</span></div></div>
+</div>
+
+<div class="card">
+  <div class="table-responsive">
+    <table class="table table-bordered table-striped mb-0">
+      <thead class="table-dark">
+        <tr><th>Wk</th><th>Date</th><th>Beneficiary</th><th>Expected</th><th>Actual</th><th>Shortfall</th><th>Paid/Unpaid</th><th>Payout Status</th></tr>
+      </thead>
+      <tbody>
+        {% for row in report.period_breakdown %}
+        <tr>
+          <td>Wk {{ row.period }}</td>
+          <td>{{ row.scheduled_date }}</td>
+          <td>{{ row.beneficiary }} ({{ row.member_number }})</td>
+          <td>KSh {{ "{:,.2f}".format(row.expected) }}</td>
+          <td>KSh {{ "{:,.2f}".format(row.actual) }}</td>
+          <td class="{{ 'text-danger fw-bold' if row.shortfall > 0 else '' }}">KSh {{ "{:,.2f}".format(row.shortfall) }}</td>
+          <td>{{ row.paid_count }} / {{ row.unpaid_count }}</td>
+          <td>{{ row.payout_status }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

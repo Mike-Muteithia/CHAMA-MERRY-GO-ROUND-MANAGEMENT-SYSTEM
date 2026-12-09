@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block content %}
+<h1 class="h2 fw-bold mb-3">Registered Chamas</h1>
+<div class="card mb-4">
+  <div class="card-header fw-bold">Register a New Chama</div>
+  <div class="card-body">
+    <form method="POST" class="row g-2">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="col-md-4"><input name="name" class="form-control" placeholder="Chama Name" required></div>
+      <div class="col-md-3"><input name="village_area" class="form-control" placeholder="Village / County" required></div>
+      <div class="col-md-2"><input name="contribution_amount" type="number" step="0.01" class="form-control" placeholder="500" required></div>
+      <div class="col-md-2">
+        <select name="frequency" class="form-select">
+          <option value="WEEKLY">WEEKLY</option>
+          <option value="DAILY">DAILY</option>
+          <option value="MONTHLY">MONTHLY</option>
+        </select>
+      </div>
+      <div class="col-md-1"><button class="btn btn-success w-100 fw-bold">Add</button></div>
+    </form>
+  </div>
+</div>
+<ul class="list-group">
+  {% for c in chamas %}
+    <li class="list-group-item d-flex justify-content-between">
+      <strong>{{ c.name }}</strong>
+      <span>{{ c.village_area }} &mdash; KSh {{ "{:,.2f}".format(c.contribution_amount) }} ({{ c.frequency }})</span>
+    </li>
+  {% endfor %}
+</ul>
+{% endblock %}

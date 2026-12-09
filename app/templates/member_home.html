@@ -1,0 +1,119 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-8">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+      <div>
+        <h1 class="h2 fw-bold mb-0">{{ t('greeting') }}, {{ summary.member.full_name }}</h1>
+        <div class="text-muted fw-semibold">
+          {{ summary.member.member_number }} &bull; {{ summary.member.village }} &bull;
+          KSh {{ "%.0f"|format(summary.chama.contribution_amount) }} / {{ summary.chama.frequency }}
+        </div>
+      </div>
+      <a href="{{ url_for('member_view.statement') }}" class="btn btn-outline-dark fw-bold no-print">
+        {{ t('print_statement') }}
+      </a>
+    </div>
+
+    <!-- One-Tap Spoken Audio Button -->
+    <button id="audio-summary-btn" type="button" class="btn btn-audio w-100 mb-4 no-print"
+            data-lang="{{ current_lang }}"
+            data-text-en="{{ speech.en }}"
+            data-text-sw="{{ speech.sw }}"
+            data-label-listen="&#128266; {{ t('listen_audio') }}"
+            data-label-stop="&#9209; {{ t('stop_audio') }}">
+      &#128266; {{ t('listen_audio') }}
+    </button>
+
+    <!-- Card 1: Total Contributed & Arrears -->
+    <div class="summary-card summary-card-paid">
+      <div class="fw-bold text-uppercase small" style="color:#1B4332;">{{ t('card_total_paid') }}</div>
+      <div class="summary-figure">KSh {{ "{:,.2f}".format(summary.total_contributed) }}</div>
+      {% if summary.arrears > 0 %}
+        <div class="badge bg-danger fs-6 p-2">
+          &#9888; {{ t('arrears_due') }}: KSh {{ "{:,.2f}".format(summary.arrears) }}
+        </div>
+      {% else %}
+        <div class="fw-bold" style="color:#1B4332;">&#10004; {{ t('no_arrears') }}</div>
+      {% endif %}
+    </div>
+
+    <!-- Card 2: Expected Payout -->
+    <div class="summary-card summary-card-expected">
+      <div class="fw-bold text-uppercase small" style="color:#1E3A5F;">{{ t('card_expected_payout') }}</div>
+      <div class="summary-figure">KSh {{ "{:,.2f}".format(summary.expected_payout) }}</div>
+      <div class="text-muted fw-semibold">{{ summary.cycle.cycle_name if summary.cycle else '-' }}</div>
+    </div>
+
+    <!-- Card 3: Scheduled Payout Date -->
+    <div class="summary-card summary-card-date">
+      <div class="fw-bold text-uppercase small" style="color:#9A5B13;">{{ t('card_payout_date') }}</div>
+      {% if summary.payout_schedule %}
+        <div class="summary-figure">{{ summary.payout_schedule.scheduled_date.strftime('%A, %d %b %Y') }}</div>
+        <div class="fw-bold">
+          {{ t('position_label') }} #{{ summary.payout_schedule.position_number }} &mdash;
+          {% if summary.payout_schedule.status == 'COMPLETED' %}
+            <span class="badge bg-success">{{ t('payout_completed') }}</span>
+          {% elif summary.weeks_remaining == 0 %}
+            <span class="badge bg-warning text-dark">{{ t('your_turn_now') }}</span>
+          {% else %}
+            {{ summary.weeks_remaining }} {{ t('weeks_away') }}
+          {% endif %}
+        </div>
+      {% else %}
+        <div class="summary-figure">-</div>
+      {% endif %}
+    </div>
+
+    <!-- Visual Weekly Contribution Strip -->
+    {% if summary.weekly_statuses %}
+    <div class="card mb-4 border-2">
+      <div class="card-body">
+        <h2 class="h5 fw-bold mb-3">{{ t('weekly_tracker') }}</h2>
+        <div class="d-flex flex-wrap">
+          {% for wk in summary.weekly_statuses %}
+            <div class="week-pill week-{{ wk.state }} {{ 'week-MY-TURN' if wk.is_my_payout else '' }}">
+              <span>W{{ wk.period }}</span>
+              <small style="font-size:0.72rem;">
+                {% if wk.is_my_payout %}&#9733;{% elif wk.state == 'PAID' %}&#10004;{% elif wk.state == 'MISSED' %}&#10006;{% else %}-{% endif %}
+              </small>
+            </div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+    {% endif %}
+
+    <!-- Recent Receipts -->
+    <div class="card mb-4">
+      <div class="card-header fw-bold bg-light">{{ t('recent_receipts') }}</div>
+      <div class="table-responsive">
+        <table class="table table-striped mb-0">
+          <thead>
+            <tr><th>Week</th><th>Receipt</th><th>Method</th><th>Amount</th><th class="no-print"></th></tr>
+          </thead>
+          <tbody>
+            {% for c in summary.contributions %}
+            <tr>
+              <td>W{{ c.period_number }}</td>
+              <td><code>{{ c.reference_code }}</code></td>
+              <td>{{ c.payment_method }} {% if c.entry_type == 'REVERSAL' %}<span class="badge bg-danger">REV</span>{% endif %}</td>
+              <td class="fw-bold">KSh {{ "{:,.2f}".format(c.amount) }}</td>
+              <td class="no-print">
+                <a href="{{ url_for('finance.receipt', contribution_id=c.contribution_id) }}" class="btn btn-sm btn-outline-secondary">Receipt</a>
+              </td>
+            </tr>
+            {% else %}
+            <tr><td colspan="5" class="text-center text-muted">No contributions recorded yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/speech_assist.js') }}"></script>
+{% endblock %}

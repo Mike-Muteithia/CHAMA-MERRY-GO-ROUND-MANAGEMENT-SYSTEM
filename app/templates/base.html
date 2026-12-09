@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="{{ current_lang }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="csrf-token" content="{{ csrf_token() }}">
+  <title>{% block title %}{{ t('app_name') }}{% endblock %}</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/accessible.css') }}">
+</head>
+<body>
+  <nav class="navbar navbar-expand-lg navbar-dark navbar-chama no-print py-2">
+    <div class="container">
+      <a class="navbar-brand fw-bold fs-4" href="{{ url_for('auth.index') }}">
+        {{ current_user.chama.name if current_user.is_authenticated else t('app_name') }}
+      </a>
+      <div class="d-flex align-items-center gap-2 ms-auto order-lg-2">
+        <div class="btn-group" role="group" aria-label="Language switch">
+          <a href="{{ url_for('auth.set_language', lang_code='sw') }}"
+             class="btn btn-sm fw-bold {{ 'btn-warning text-dark' if current_lang == 'sw' else 'btn-outline-light' }}">SW</a>
+          <a href="{{ url_for('auth.set_language', lang_code='en') }}"
+             class="btn btn-sm fw-bold {{ 'btn-warning text-dark' if current_lang == 'en' else 'btn-outline-light' }}">EN</a>
+        </div>
+        {% if current_user.is_authenticated %}
+          <a href="{{ url_for('auth.logout') }}" class="btn btn-danger btn-sm fw-bold">
+            {{ t('nav_exit') }}
+          </a>
+        {% endif %}
+      </div>
+
+      {% if current_user.is_authenticated %}
+      <button class="navbar-toggler ms-2" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+      <div class="collapse navbar-collapse order-lg-1" id="mainNav">
+        <ul class="navbar-nav me-auto mt-2 mt-lg-0">
+          <li class="nav-item">
+            <a class="nav-link fw-semibold" href="{{ url_for('member_view.home') }}">{{ t('nav_my_account') }}</a>
+          </li>
+          {% if current_user.role != 'MEMBER' %}
+            <li class="nav-item"><a class="nav-link" href="{{ url_for('group.dashboard') }}">{{ t('nav_dashboard') }}</a></li>
+            <li class="nav-item"><a class="nav-link" href="{{ url_for('finance.contributions') }}">{{ t('nav_contributions') }}</a></li>
+            <li class="nav-item"><a class="nav-link" href="{{ url_for('finance.schedule') }}">{{ t('nav_schedule') }}</a></li>
+            <li class="nav-item"><a class="nav-link" href="{{ url_for('group.members') }}">{{ t('nav_members') }}</a></li>
+            <li class="nav-item"><a class="nav-link" href="{{ url_for('group.meetings') }}">{{ t('nav_meetings') }}</a></li>
+            <li class="nav-item"><a class="nav-link" href="{{ url_for('reports.summary') }}">{{ t('nav_reports') }}</a></li>
+          {% else %}
+            <li class="nav-item"><a class="nav-link" href="{{ url_for('finance.schedule') }}">{{ t('nav_schedule') }}</a></li>
+          {% endif %}
+          <li class="nav-item"><a class="nav-link" href="{{ url_for('reports.notifications') }}">{{ t('nav_sms') }}</a></li>
+          {% if current_user.role in ('CHAIRPERSON', 'ADMIN') %}
+            <li class="nav-item"><a class="nav-link" href="{{ url_for('reports.audit') }}">{{ t('nav_audit') }}</a></li>
+          {% endif %}
+        </ul>
+      </div>
+      {% endif %}
+    </div>
+  </nav>
+
+  <!-- Global Offline Status Banner -->
+  <div id="offline-global-banner" class="alert alert-warning mb-0 rounded-0 text-center fw-bold d-none no-print">
+    <span>{{ t('offline_banner') }}</span>
+    <span class="badge bg-dark ms-2">Queued: <span id="offline-queue-count">0</span></span>
+    <button id="sync-now-btn" type="button" class="btn btn-sm btn-dark ms-2">{{ t('sync_now') }}</button>
+  </div>
+
+  <main class="container py-4">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        {% for category, msg in messages %}
+          <div class="alert alert-{{ category }} alert-dismissible fade show fw-semibold no-print" role="alert">
+            {{ msg }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+          </div>
+        {% endfor %}
+      {% endif %}
+    {% endwith %}
+
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="text-center text-muted py-3 small no-print">
+    Umoja Chama Merry-Go-Round Management System
+    {% if current_user.is_authenticated %}
+      | Signed in: <strong>{{ current_user.full_name }}</strong> ({{ current_user.role }})
+    {% endif %}
+  </footer>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="{{ url_for('static', filename='js/offline_sync.js') }}"></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

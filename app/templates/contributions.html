@@ -1,0 +1,146 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+  <h1 class="h2 fw-bold mb-0">{{ t('record_contribution') }} &mdash; Week {{ period }}</h1>
+  <form method="GET" class="d-flex align-items-center gap-2">
+    <label for="period_sel" class="fw-bold">Week:</label>
+    <select id="period_sel" name="period" class="form-select w-auto" onchange="this.form.submit()">
+      {% for wk in range(1, total_periods + 1) %}
+        <option value="{{ wk }}" {{ 'selected' if wk == period else '' }}>Week {{ wk }}</option>
+      {% endfor %}
+    </select>
+  </form>
+</div>
+
+<!-- Period Pool Summary -->
+<div class="alert {{ 'alert-success' if summary.is_fully_funded else 'alert-danger' }} fw-bold">
+  {{ t('expected_pool') }}: KSh {{ "{:,.2f}".format(summary.expected_pool) }} &nbsp;|&nbsp;
+  {{ t('actual_collected') }}: KSh {{ "{:,.2f}".format(summary.actual_collected) }} &nbsp;|&nbsp;
+  {{ t('shortfall') }}: KSh {{ "{:,.2f}".format(summary.shortfall) }}
+</div>
+
+<div id="offline-sync-feedback" class="alert alert-info fw-bold d-none"></div>
+
+{% if current_user.role in ('TREASURER', 'ADMIN') %}
+<div class="card mb-4 border-2 border-success">
+  <div class="card-body">
+    <form id="contribution-entry-form" method="POST" action="{{ url_for('finance.contributions', period=period) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="cycle_id" value="{{ cycle.cycle_id }}">
+      <input type="hidden" name="period_number" value="{{ period }}">
+      <input type="hidden" id="selected_member_id" name="member_id" required>
+
+      <h2 class="h5 fw-bold mb-2">Step 1: Tap Unpaid Member (Minimal Typing)</h2>
+      <div class="row g-2 mb-3">
+        {% for item in summary.unpaid_members + summary.partial_members %}
+          <div class="col-sm-6 col-md-4">
+            <button type="button" class="member-tile"
+                    onclick="selectMember({{ item.member.user_id }}, '{{ item.balance }}', this)">
+              <div class="fw-bold">{{ item.member.member_number }} &mdash; {{ item.member.full_name }}</div>
+              <small class="text-danger fw-semibold">Balance: KSh {{ "{:,.2f}".format(item.balance) }}</small>
+            </button>
+          </div>
+        {% else %}
+          <div class="col-12"><div class="alert alert-success mb-0">All members have paid in full for Week {{ period }}!</div></div>
+        {% endfor %}
+      </div>
+
+      <details class="mb-3">
+        <summary class="small text-muted fw-bold" style="cursor:pointer;">Or select any active member manually</summary>
+        <select class="form-select mt-2" onchange="document.getElementById('selected_member_id').value=this.value">
+          <option value="">-- Choose Member --</option>
+          {% for m in all_members %}
+            <option value="{{ m.user_id }}">{{ m.member_number }} - {{ m.full_name }}</option>
+          {% endfor %}
+        </select>
+      </details>
+
+      <h2 class="h5 fw-bold mb-2">Step 2: Amount &amp; Payment Method</h2>
+      <div class="row g-3 mb-3">
+        <div class="col-md-4">
+          <label class="form-label fw-bold">Amount (KSh)</label>
+          <input type="number" step="0.01" min="1" id="amount_input" name="amount"
+                 class="form-control form-control-lg" value="{{ "%.2f"|format(chama.contribution_amount) }}" required>
+        </div>
+        <div class="col-md-4">
+          <label class="form-label fw-bold">Payment Method</label>
+          <div class="d-flex gap-2">
+            <input type="radio" class="btn-check" name="payment_method" id="pm_cash" value="CASH" checked onchange="toggleMpesa(false)">
+            <label class="btn btn-outline-success fw-bold flex-fill d-flex align-items-center justify-content-center" for="pm_cash">CASH</label>
+
+            <input type="radio" class="btn-check" name="payment_method" id="pm_mpesa" value="MPESA" onchange="toggleMpesa(true)">
+            <label class="btn btn-outline-primary fw-bold flex-fill d-flex align-items-center justify-content-center" for="pm_mpesa">M-PESA</label>
+          </div>
+        </div>
+        <div class="col-md-4 d-none" id="mpesa_ref_wrap">
+          <label class="form-label fw-bold">M-Pesa Code</label>
+          <input type="text" name="mpesa_ref" id="mpesa_ref_input" class="form-control form-control-lg" placeholder="e.g. UBK92X10P">
+        </div>
+      </div>
+
+      <button type="submit" class="btn btn-success btn-lg w-100 fw-bold">{{ t('save_issue_receipt') }}</button>
+    </form>
+  </div>
+</div>
+{% endif %}
+
+<!-- Recorded Entries for Selected Period (Immutable Ledger) -->
+<div class="card">
+  <div class="card-header fw-bold bg-light">Week {{ period }} Ledger Entries (No Deletions Allowed — Reversal Only)</div>
+  <div class="table-responsive">
+    <table class="table table-striped align-middle mb-0">
+      <thead>
+        <tr><th>Receipt / Ref</th><th>Member</th><th>Method</th><th>Amount</th><th>Type</th><th>Actions</th></tr>
+      </thead>
+      <tbody>
+        {% for c in recent_entries %}
+        <tr>
+          <td><code>{{ c.reference_code }}</code></td>
+          <td>{{ c.member.member_number }} - {{ c.member.full_name }}</td>
+          <td>{{ c.payment_method }}</td>
+          <td class="fw-bold {{ 'text-danger' if c.amount < 0 else '' }}">KSh {{ "{:,.2f}".format(c.amount) }}</td>
+          <td>
+            <span class="badge {{ 'bg-danger' if c.entry_type == 'REVERSAL' else 'bg-success' }}">{{ c.entry_type }}</span>
+          </td>
+          <td>
+            <a href="{{ url_for('finance.receipt', contribution_id=c.contribution_id) }}" class="btn btn-sm btn-outline-dark">Receipt</a>
+            {% if current_user.role in ('TREASURER', 'ADMIN') and c.entry_type == 'PAYMENT' and c.contribution_id not in reversed_ids %}
+              <form method="POST" action="{{ url_for('finance.reverse', contribution_id=c.contribution_id) }}" class="d-inline-flex gap-1 mt-1">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="text" name="reason" class="form-control form-control-sm" placeholder="Reversal reason" required minlength="5" style="max-width:170px;min-height:36px;">
+                <button type="submit" class="btn btn-sm btn-outline-danger" style="min-height:36px;">Reverse</button>
+              </form>
+            {% endif %}
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="6" class="text-center text-muted">No entries recorded for Week {{ period }} yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function selectMember(id, bal, btnEl) {
+  document.getElementById("selected_member_id").value = id;
+  document.getElementById("amount_input").value = parseFloat(bal).toFixed(2);
+  document.querySelectorAll(".member-tile").forEach(el => el.classList.remove("selected"));
+  btnEl.classList.add("selected");
+}
+function toggleMpesa(show) {
+  const wrap = document.getElementById("mpesa_ref_wrap");
+  const inp = document.getElementById("mpesa_ref_input");
+  if (show) {
+    wrap.classList.remove("d-none");
+    inp.required = true;
+  } else {
+    wrap.classList.add("d-none");
+    inp.required = false;
+    inp.value = "";
+  }
+}
+</script>
+{% endblock %}

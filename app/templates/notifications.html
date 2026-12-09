@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block content %}
+<h1 class="h2 fw-bold mb-3">{{ t('nav_sms') }} (Simulated SMS Gateway)</h1>
+<div class="row g-3">
+  {% for n in notifications %}
+  <div class="col-md-6">
+    <div class="card h-100 border-2">
+      <div class="card-body">
+        <div class="d-flex justify-content-between small text-muted mb-1">
+          <strong>To: {{ n.member.full_name }} ({{ n.member.phone_number }})</strong>
+          <span class="badge bg-secondary">{{ n.category }}</span>
+        </div>
+        <p class="fw-semibold mb-1">{{ n.message_sw if current_lang == 'sw' else n.message_en }}</p>
+        <small class="text-muted">{{ n.created_at.strftime('%d %b %Y %H:%M') }} &bull; {{ n.channel }}</small>
+      </div>
+    </div>
+  </div>
+  {% else %}
+  <p class="text-muted">No SMS notifications queued yet.</p>
+  {% endfor %}
+</div>
+{% endblock %}

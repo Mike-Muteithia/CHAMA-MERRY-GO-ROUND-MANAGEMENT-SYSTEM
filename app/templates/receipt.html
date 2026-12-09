@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-md-7">
+    <div class="card border-3 border-success p-4">
+      <div class="text-center mb-3">
+        <h1 class="h3 fw-bold text-success mb-1">{{ contrib.member.chama.name }}</h1>
+        <div class="fw-bold">OFFICIAL CONTRIBUTION RECEIPT / RISITI RASMI</div>
+      </div>
+      <hr>
+      <dl class="row fs-5">
+        <dt class="col-5">Receipt No:</dt><dd class="col-7 fw-bold"><code>{{ contrib.reference_code }}</code></dd>
+        <dt class="col-5">Member:</dt><dd class="col-7">{{ contrib.member.full_name }} ({{ contrib.member.member_number }})</dd>
+        <dt class="col-5">Period:</dt><dd class="col-7">Week {{ contrib.period_number }}</dd>
+        <dt class="col-5">Amount:</dt><dd class="col-7 fw-bold text-success">KSh {{ "{:,.2f}".format(contrib.amount) }}</dd>
+        <dt class="col-5">Method:</dt><dd class="col-7">{{ contrib.payment_method }} ({{ contrib.entry_type }})</dd>
+        <dt class="col-5">Recorded By:</dt><dd class="col-7">{{ contrib.recorded_by.full_name }}</dd>
+        <dt class="col-5">Date / Time:</dt><dd class="col-7">{{ contrib.recorded_at.strftime('%d %b %Y, %H:%M') }}</dd>
+      </dl>
+      <div class="d-flex gap-2 mt-3 no-print">
+        <button onclick="window.print()" class="btn btn-dark flex-fill fw-bold">{{ t('print_page') }}</button>
+        <a href="{{ url_for('finance.contributions', period=contrib.period_number) if current_user.role != 'MEMBER' else url_for('member_view.home') }}"
+           class="btn btn-outline-secondary flex-fill fw-bold">Done</a>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

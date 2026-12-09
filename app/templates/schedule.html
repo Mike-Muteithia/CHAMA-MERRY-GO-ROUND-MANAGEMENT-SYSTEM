@@ -1,0 +1,144 @@
+{% extends "base.html" %}
+{% block content %}
+<h1 class="h2 fw-bold mb-3">{{ t('nav_schedule') }} &mdash; {{ cycle.cycle_name if cycle else 'No Active Cycle' }}</h1>
+
+{% if current_period_summary and current_period_summary.shortfall > 0 %}
+<div class="shortfall-box mb-4">
+  <div class="fw-bold text-danger fs-5">
+    &#9888; {{ t('shortfall_alert') }} &mdash; Week {{ current_period_summary.period_number }}
+    ({{ current_period_summary.beneficiary_schedule.member.full_name }})
+  </div>
+  <div class="fw-semibold mt-1">
+    {{ t('expected_pool') }}: KSh {{ "{:,.2f}".format(current_period_summary.expected_pool) }} &nbsp;|&nbsp;
+    {{ t('actual_collected') }}: KSh {{ "{:,.2f}".format(current_period_summary.actual_collected) }} &nbsp;|&nbsp;
+    {{ t('shortfall') }}: <span class="text-danger">KSh {{ "{:,.2f}".format(current_period_summary.shortfall) }}</span>
+  </div>
+  <div class="small fw-bold text-danger mt-1">{{ t('completion_locked') }}</div>
+</div>
+{% endif %}
+
+{% if rows %}
+<div class="card mb-4">
+  <div class="table-responsive">
+    <table class="table table-striped align-middle mb-0">
+      <thead class="table-dark">
+        <tr>
+          <th>Wk</th><th>Date</th><th>Beneficiary</th><th>Expected</th><th>Collected</th><th>Status</th>
+          {% if current_user.role in ('TREASURER', 'ADMIN') %}<th>Action</th>{% endif %}
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in rows %}
+        {% set s = r.slot %}
+        {% set p = r.summary %}
+        <tr>
+          <td class="fw-bold">Wk {{ s.position_number }}</td>
+          <td>{{ s.scheduled_date.strftime('%d %b %Y') }}</td>
+          <td><strong>{{ s.member.full_name }}</strong> <small class="text-muted">({{ s.member.member_number }})</small></td>
+          <td>KSh {{ "{:,.2f}".format(s.expected_amount) }}</td>
+          <td class="fw-bold">KSh {{ "{:,.2f}".format(p.actual_collected) }}</td>
+          <td>
+            {% if s.status == 'COMPLETED' %}
+              <span class="badge bg-success">{{ t('status_completed') }}</span>
+            {% elif s.status == 'READY' %}
+              <span class="badge bg-primary">{{ t('status_ready') }}</span>
+            {% elif s.status == 'PARTIALLY_FUNDED' %}
+              <span class="badge bg-danger">{{ t('status_partial') }} (-{{ "%.0f"|format(p.shortfall) }})</span>
+            {% else %}
+              <span class="badge bg-secondary">{{ t('status_upcoming') }}</span>
+            {% endif %}
+          </td>
+          {% if current_user.role in ('TREASURER', 'ADMIN') %}
+          <td>
+            {% if s.status == 'COMPLETED' %}
+              <span class="text-success small fw-bold">Paid KSh {{ "{:,.0f}".format(s.actual_paid_amount) }}</span>
+            {% elif p.is_fully_funded %}
+              <form method="POST" action="{{ url_for('finance.disburse', schedule_id=s.schedule_id) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="btn btn-sm btn-success fw-bold">Mark Completed</button>
+              </form>
+            {% elif p.actual_collected > 0 %}
+              <button class="btn btn-sm btn-secondary" disabled title="Locked due to shortfall">Locked</button>
+              <form method="POST" action="{{ url_for('finance.disburse', schedule_id=s.schedule_id) }}" class="d-inline">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="allow_partial" value="1">
+                <button type="submit" class="btn btn-sm btn-outline-warning text-dark fw-bold">Record Partial</button>
+              </form>
+            {% else %}
+              <span class="text-muted small">Awaiting funds</span>
+            {% endif %}
+          </td>
+          {% endif %}
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+
+<!-- Chairperson Swap Approval Queue + Request Form -->
+{% if current_user.role != 'MEMBER' and cycle %}
+<div class="row g-4">
+  <div class="col-lg-6">
+    <div class="card border-2 border-warning">
+      <div class="card-header bg-warning-subtle fw-bold">Schedule Swap Approval Queue (Rule 13)</div>
+      <div class="card-body">
+        {% for req in swap_requests %}
+          <div class="border rounded p-3 mb-2">
+            <div class="fw-bold">
+              #{{ req.request_id }}: Wk {{ req.schedule_a.position_number }} ({{ req.schedule_a.member.full_name }})
+              &harr; Wk {{ req.schedule_b.position_number }} ({{ req.schedule_b.member.full_name }})
+            </div>
+            <div class="fst-italic small text-muted my-1">Reason: "{{ req.reason }}"</div>
+            <div class="small mb-2">Status: <span class="badge bg-dark">{{ req.status }}</span></div>
+            {% if req.status == 'PENDING' and current_user.role == 'CHAIRPERSON' %}
+              <form method="POST" action="{{ url_for('finance.decide_swap', request_id=req.request_id) }}" class="d-flex gap-2">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button name="decision" value="approve" class="btn btn-sm btn-success fw-bold">{{ t('approve') }}</button>
+                <button name="decision" value="reject" class="btn btn-sm btn-danger fw-bold">{{ t('reject') }}</button>
+              </form>
+            {% endif %}
+          </div>
+        {% else %}
+          <p class="text-muted mb-0">No swap requests recorded for this cycle.</p>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-6">
+    <div class="card">
+      <div class="card-header fw-bold">Request Payout Turn Swap</div>
+      <div class="card-body">
+        <form method="POST" action="{{ url_for('finance.request_swap') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <div class="mb-2">
+            <label class="form-label fw-bold">Member A (Upcoming)</label>
+            <select name="schedule_a_id" class="form-select" required>
+              {% for sl in upcoming_slots %}
+                <option value="{{ sl.schedule_id }}">Wk {{ sl.position_number }} - {{ sl.member.full_name }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="mb-2">
+            <label class="form-label fw-bold">Member B (Upcoming)</label>
+            <select name="schedule_b_id" class="form-select" required>
+              {% for sl in upcoming_slots %}
+                <option value="{{ sl.schedule_id }}">Wk {{ sl.position_number }} - {{ sl.member.full_name }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-bold">Written Reason (Mandatory)</label>
+            <textarea name="reason" class="form-control" rows="2" required minlength="5"
+                      placeholder="e.g. Family emergency agreed by both members"></textarea>
+          </div>
+          <button type="submit" class="btn btn-primary fw-bold w-100">Submit for Chairperson Approval</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

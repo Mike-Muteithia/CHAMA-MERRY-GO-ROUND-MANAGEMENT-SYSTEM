@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h1 class="h2 fw-bold mb-0">{{ chama.name }} &mdash; {{ t('nav_members') }}</h1>
+  {% if current_user.role in ('SECRETARY', 'ADMIN') %}
+    <a href="{{ url_for('group.chamas') }}" class="btn btn-outline-primary fw-bold">Manage Chamas</a>
+  {% endif %}
+</div>
+
+{% if current_user.role in ('SECRETARY', 'ADMIN') %}
+<div class="card mb-4 border-2 border-success">
+  <div class="card-header bg-success-subtle fw-bold">Register New Member</div>
+  <div class="card-body">
+    <form method="POST" action="{{ url_for('group.register_member') }}" class="row g-2">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="col-md-2"><input name="member_number" class="form-control" placeholder="M-011" required></div>
+      <div class="col-md-3"><input name="full_name" class="form-control" placeholder="Full Name" required></div>
+      <div class="col-md-2"><input name="phone_number" class="form-control" placeholder="0712..." required></div>
+      <div class="col-md-2"><input name="village" class="form-control" placeholder="Village" required></div>
+      <div class="col-md-1"><input name="credential" class="form-control" value="1234" title="4-digit PIN" required></div>
+      <div class="col-md-2"><button type="submit" class="btn btn-success w-100 fw-bold">Add Member</button></div>
+    </form>
+  </div>
+</div>
+{% endif %}
+
+<div class="card">
+  <div class="table-responsive">
+    <table class="table table-striped align-middle mb-0">
+      <thead class="table-dark">
+        <tr><th>No.</th><th>Name</th><th>Phone &amp; Village</th><th>Role</th><th>Joined</th><th>Status</th><th>Actions</th></tr>
+      </thead>
+      <tbody>
+        {% for m in members %}
+        <tr>
+          <td class="fw-bold">{{ m.member_number }}</td>
+          <td>{{ m.full_name }}</td>
+          <td>{{ m.phone_number }}<br><small class="text-muted">{{ m.village }}</small></td>
+          <td><span class="badge bg-primary">{{ m.role }}</span></td>
+          <td>{{ m.joined_date }}</td>
+          <td><span class="badge {{ 'bg-success' if m.is_active else 'bg-secondary' }}">{{ 'Active' if m.is_active else 'Inactive' }}</span></td>
+          <td>
+            <a href="{{ url_for('member_view.view_member_card', user_id=m.user_id) }}" class="btn btn-sm btn-outline-dark">View Card</a>
+            {% if current_user.role in ('CHAIRPERSON', 'ADMIN') and m.is_active and m.user_id != current_user.user_id %}
+              <form method="POST" action="{{ url_for('group.remove_member', user_id=m.user_id) }}" class="d-inline-flex gap-1 mt-1">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input name="reason" class="form-control form-control-sm" placeholder="Reason" required style="max-width:130px;min-height:36px;">
+                <button type="submit" class="btn btn-sm btn-outline-danger" style="min-height:36px;">Remove</button>
+              </form>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

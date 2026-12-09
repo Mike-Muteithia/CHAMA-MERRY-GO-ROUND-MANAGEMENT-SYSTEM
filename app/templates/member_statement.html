@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="card p-4">
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+      <h1 class="h3 fw-bold mb-1">{{ summary.chama.name }} &mdash; Individual Statement</h1>
+      <div>{{ summary.member.full_name }} ({{ summary.member.member_number }}) | Phone: {{ summary.member.phone_number }} | Village: {{ summary.member.village }}</div>
+    </div>
+    <button onclick="window.print()" class="btn btn-dark no-print">{{ t('print_page') }}</button>
+  </div>
+  <hr>
+  <div class="row text-center mb-4">
+    <div class="col-4"><strong>Total Contributed:</strong><br>KSh {{ "{:,.2f}".format(summary.total_contributed) }}</div>
+    <div class="col-4"><strong>Outstanding Arrears:</strong><br>KSh {{ "{:,.2f}".format(summary.arrears) }}</div>
+    <div class="col-4"><strong>Scheduled Payout:</strong><br>
+      {% if summary.payout_schedule %}
+        KSh {{ "{:,.2f}".format(summary.expected_payout) }} ({{ summary.payout_schedule.scheduled_date }})
+      {% else %}-{% endif %}
+    </div>
+  </div>
+  <table class="table table-bordered">
+    <thead class="table-light">
+      <tr><th>Date</th><th>Week</th><th>Receipt / Ref</th><th>Method</th><th>Type</th><th>Amount (KSh)</th></tr>
+    </thead>
+    <tbody>
+      {% for c in summary.contributions %}
+      <tr>
+        <td>{{ c.recorded_at.strftime('%Y-%m-%d %H:%M') }}</td>
+        <td>Week {{ c.period_number }}</td>
+        <td>{{ c.reference_code }}</td>
+        <td>{{ c.payment_method }}</td>
+        <td>{{ c.entry_type }}</td>
+        <td class="text-end">{{ "{:,.2f}".format(c.amount) }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  <a href="{{ url_for('member_view.home') }}" class="btn btn-outline-secondary mt-3 no-print">&larr; Back</a>
+</div>
+{% endblock %}

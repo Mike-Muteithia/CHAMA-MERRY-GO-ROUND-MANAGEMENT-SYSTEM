@@ -1,4 +1,4 @@
-from flask import Flask, jsonify
+from flask import Flask, jsonify, render_template
 from flask_login import LoginManager
 from flask_sqlalchemy import SQLAlchemy
 from flask_wtf.csrf import CSRFProtect
@@ -32,11 +32,33 @@ def create_app(config_class=Config):
     login_manager.login_view = "auth.login"
     login_manager.login_message_category = "warning"
 
+    from app.i18n import get_current_lang, translate
     from app.models import User
 
     @login_manager.user_loader
     def load_user(user_id):
         return db.session.get(User, int(user_id))
+
+    @app.context_processor
+    def inject_i18n():
+        return {"t": translate, "current_lang": get_current_lang()}
+
+    @app.errorhandler(403)
+    def forbidden_error(_error):
+        return render_template("errors/403.html"), 403
+
+    # Register Phase 4 Blueprints
+    from app.routes.auth import auth_bp
+    from app.routes.finance import finance_bp
+    from app.routes.group import group_bp
+    from app.routes.member_view import member_bp
+    from app.routes.reports import reports_bp
+
+    app.register_blueprint(auth_bp)
+    app.register_blueprint(member_bp)
+    app.register_blueprint(group_bp)
+    app.register_blueprint(finance_bp)
+    app.register_blueprint(reports_bp)
 
     @app.route("/health")
     def health_check():

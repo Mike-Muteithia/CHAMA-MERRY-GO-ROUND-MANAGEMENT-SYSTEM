@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="alert alert-danger p-4 text-center">
+  <h1 class="h2 fw-bold">403 &mdash; Access Denied / Huruhusiwi</h1>
+  <p class="mb-3">Your role (<strong>{{ current_user.role if current_user.is_authenticated else 'Guest' }}</strong>) does not have permission to open this page.</p>
+  <a href="{{ url_for('auth.index') }}" class="btn btn-dark fw-bold">Return Home</a>
+</div>
+{% endblock %}

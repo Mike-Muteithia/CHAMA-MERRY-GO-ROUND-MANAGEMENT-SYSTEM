@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+  <h1 class="h2 fw-bold mb-0">{{ t('nav_meetings') }} &amp; Reminders</h1>
+  {% if current_user.role in ('SECRETARY', 'TREASURER', 'ADMIN') %}
+  <form method="POST" action="{{ url_for('group.send_arrears_reminders') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button type="submit" class="btn btn-warning fw-bold text-dark">
+      Send Week {{ cur_period }} Missed-Contribution SMS Alerts
+    </button>
+  </form>
+  {% endif %}
+</div>
+
+{% if current_user.role in ('SECRETARY', 'ADMIN') %}
+<div class="card mb-4">
+  <div class="card-header fw-bold">Schedule Group Meeting (Auto-sends SMS Reminders)</div>
+  <div class="card-body">
+    <form method="POST" class="row g-2">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="col-md-3"><input type="datetime-local" name="meeting_date" class="form-control" required></div>
+      <div class="col-md-3"><input name="venue" class="form-control" placeholder="Venue (e.g. Chief's Camp)" required></div>
+      <div class="col-md-4"><input name="agenda" class="form-control" placeholder="Meeting Agenda" required></div>
+      <div class="col-md-2"><button type="submit" class="btn btn-success w-100 fw-bold">Schedule</button></div>
+    </form>
+  </div>
+</div>
+{% endif %}
+
+{% for m in meetings %}
+<div class="card mb-2">
+  <div class="card-body">
+    <div class="fw-bold fs-5">{{ m.meeting_date.strftime('%A, %d %b %Y at %H:%M') }} &mdash; {{ m.venue }}</div>
+    <div class="mt-1">{{ m.agenda }}</div>
+  </div>
+</div>
+{% else %}
+<p class="text-muted">No meetings scheduled yet.</p>
+{% endfor %}
+{% endblock %}
