@@ -1,6 +1,16 @@
 {% extends "base.html" %}
 {% block content %}
 <h1 class="h2 fw-bold mb-3">{{ t('nav_schedule') }} &mdash; {{ cycle.cycle_name if cycle else 'No Active Cycle' }}</h1>
+{% if current_period_summary and current_period_summary.beneficiary_schedule %}
+<button id="audio-summary-btn" type="button" class="btn btn-audio w-100 mb-3 no-print"
+        data-lang="{{ current_lang }}"
+        data-text-en="Payout schedule update for {{ chama.name }}. Current turn is Week {{ current_period_summary.period_number }} for {{ current_period_summary.beneficiary_schedule.member.full_name }}. Expected pool is {{ current_period_summary.expected_pool|int }} shillings, and {{ current_period_summary.actual_collected|int }} shillings have been collected so far."
+        data-text-sw="Taarifa ya ratiba ya malipo ya {{ chama.name }}. Zamu ya sasa ni Wiki {{ current_period_summary.period_number }} ya {{ current_period_summary.beneficiary_schedule.member.full_name }}. Kiasi kinachotarajiwa ni shilingi {{ current_period_summary.expected_pool|int }}, na shilingi {{ current_period_summary.actual_collected|int }} zimekusanywa kufikia sasa."
+        data-label-listen="&#128266; {{ t('listen_schedule') }}"
+        data-label-stop="&#9209; {{ t('stop_audio') }}">
+  &#128266; {{ t('listen_schedule') }}
+</button>
+{% endif %}
 
 {% if current_period_summary and current_period_summary.shortfall > 0 %}
 <div class="shortfall-box mb-4">
@@ -141,4 +151,8 @@
   </div>
 </div>
 {% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/speech_assist.js') }}"></script>
 {% endblock %}

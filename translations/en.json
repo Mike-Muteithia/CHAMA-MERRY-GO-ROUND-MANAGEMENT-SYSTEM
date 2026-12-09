@@ -48,5 +48,7 @@
   "approve": "Approve",
   "reject": "Reject",
   "print_page": "Print",
-  "export_csv": "Download CSV"
+  "export_csv": "Download CSV",
+  "nav_ussd": "USSD *384*10#",
+  "listen_schedule": "Listen to Payout Schedule"
 }

@@ -74,7 +74,10 @@
         </div>
         <div class="col-md-4 d-none" id="mpesa_ref_wrap">
           <label class="form-label fw-bold">M-Pesa Code</label>
-          <input type="text" name="mpesa_ref" id="mpesa_ref_input" class="form-control form-control-lg" placeholder="e.g. UBK92X10P">
+          <div class="input-group">
+            <input type="text" name="mpesa_ref" id="mpesa_ref_input" class="form-control form-control-lg" placeholder="e.g. UBK92X10P">
+            <button type="button" class="btn btn-outline-primary fw-bold" onclick="simulateDarajaSandbox()">Sandbox</button>
+          </div>
         </div>
       </div>
 
@@ -140,6 +143,19 @@ function toggleMpesa(show) {
     wrap.classList.add("d-none");
     inp.required = false;
     inp.value = "";
+  }
+}
+
+function simulateDarajaSandbox() {
+  const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  let suffix = "";
+  for (let i = 0; i < 6; i++) suffix += chars[Math.floor(Math.random() * chars.length)];
+  const code = "SBX" + suffix;
+  document.getElementById("mpesa_ref_input").value = code;
+  const fb = document.getElementById("offline-sync-feedback");
+  if (fb) {
+    fb.classList.remove("d-none");
+    fb.textContent = "M-Pesa Daraja Sandbox STK Push simulated! Confirmation Code: " + code;
   }
 }
 </script>

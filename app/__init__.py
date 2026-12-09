@@ -53,12 +53,14 @@ def create_app(config_class=Config):
     from app.routes.group import group_bp
     from app.routes.member_view import member_bp
     from app.routes.reports import reports_bp
+    from app.routes.ussd import ussd_bp
 
     app.register_blueprint(auth_bp)
     app.register_blueprint(member_bp)
     app.register_blueprint(group_bp)
     app.register_blueprint(finance_bp)
     app.register_blueprint(reports_bp)
+    app.register_blueprint(ussd_bp)
 
     @app.route("/health")
     def health_check():

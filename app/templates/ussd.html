@@ -1,0 +1,126 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="row justify-content-center align-items-start g-4">
+  <div class="col-md-5 col-lg-4">
+    <div class="feature-phone mx-auto">
+      <div class="phone-speaker"></div>
+      <div class="phone-brand">NOKIA-STYLE BASIC PHONE</div>
+
+      <!-- Monochrome Green LCD Screen -->
+      <pre id="ussd-lcd" class="phone-lcd">SIMU YA KAWAIDA (BASIC PHONE)
+-----------------------------
+Piga *384*10# kuanza.
+Dial *384*10# to check your
+Chama savings &amp; payout date.</pre>
+
+      <!-- Input Line -->
+      <div class="input-group my-2">
+        <input type="text" id="ussd-input" class="form-control fw-bold font-monospace"
+               placeholder="Dial *384*10#" autocomplete="off">
+        <button id="ussd-send-btn" type="button" class="btn btn-success fw-bold">SEND</button>
+      </div>
+
+      <!-- Feature Phone Keypad -->
+      <div class="phone-keypad">
+        <button type="button" class="kp-btn" onclick="kpPress('1')">1</button>
+        <button type="button" class="kp-btn" onclick="kpPress('2')">2 <small>ABC</small></button>
+        <button type="button" class="kp-btn" onclick="kpPress('3')">3 <small>DEF</small></button>
+        <button type="button" class="kp-btn" onclick="kpPress('4')">4 <small>GHI</small></button>
+        <button type="button" class="kp-btn" onclick="kpPress('5')">5 <small>JKL</small></button>
+        <button type="button" class="kp-btn" onclick="kpPress('6')">6 <small>MNO</small></button>
+        <button type="button" class="kp-btn" onclick="kpPress('7')">7 <small>PQRS</small></button>
+        <button type="button" class="kp-btn" onclick="kpPress('8')">8 <small>TUV</small></button>
+        <button type="button" class="kp-btn" onclick="kpPress('9')">9 <small>WXYZ</small></button>
+        <button type="button" class="kp-btn" onclick="kpPress('*')">*</button>
+        <button type="button" class="kp-btn" onclick="kpPress('0')">0</button>
+        <button type="button" class="kp-btn" onclick="kpPress('#')">#</button>
+      </div>
+
+      <div class="d-flex gap-2 mt-2">
+        <button type="button" class="btn btn-warning fw-bold flex-fill" onclick="quickDial()">
+          Dial *384*10#
+        </button>
+        <button type="button" class="btn btn-outline-light fw-bold" onclick="clearInput()">CLR</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-md-7 col-lg-6">
+    <div class="card border-2 border-success">
+      <div class="card-header bg-success text-white fw-bold">
+        Basic-Phone Inclusion Demo (No Smartphone or Internet Required)
+      </div>
+      <div class="card-body">
+        <p class="mb-3">
+          This interactive simulator proves that an elderly rural Kenyan woman using a basic feature phone
+          can independently check her exact Chama records directly from the live database.
+        </p>
+        <h2 class="h5 fw-bold">Quick Demo Walkthrough:</h2>
+        <ol class="mb-3">
+          <li>Click <strong>Dial *384*10#</strong> (or type <code>*384*10#</code> and press <strong>SEND</strong>).</li>
+          <li>Type <code>M-005</code> (Mama Wanjiku) and press <strong>SEND</strong>.</li>
+          <li>Type PIN <code>1234</code> and press <strong>SEND</strong>.</li>
+          <li>Immediately view her exact <strong>Total Contributed</strong>, <strong>Arrears</strong>,
+              <strong>Expected Payout</strong>, and <strong>Payout Date</strong>.</li>
+          <li>Reply <code>1</code> for Receipts, <code>2</code> for Group Shortfall Status,
+              <code>3</code> to toggle Kiswahili/English, or <code>0</code> to Exit.</li>
+        </ol>
+        <div class="alert alert-info small mb-0">
+          <strong>Try also:</strong> <code>M-009</code> (PIN <code>1234</code>) to see an unpaid member with
+          <strong>KSh 500 arrears</strong> for Week 4.
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const lcdEl = document.getElementById("ussd-lcd");
+const inpEl = document.getElementById("ussd-input");
+const sendBtn = document.getElementById("ussd-send-btn");
+
+function kpPress(ch) {
+  inpEl.value += ch;
+  inpEl.focus();
+}
+function clearInput() {
+  inpEl.value = "";
+  inpEl.focus();
+}
+function quickDial() {
+  inpEl.value = "*384*10#";
+  sendUssd();
+}
+
+async function sendUssd() {
+  const val = inpEl.value.trim();
+  if (!val) return;
+  const csrfMeta = document.querySelector('meta[name="csrf-token"]');
+  const csrfToken = csrfMeta ? csrfMeta.getAttribute("content") : "";
+
+  const resp = await fetch("/api/ussd", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "X-CSRFToken": csrfToken
+    },
+    body: JSON.stringify({ input: val })
+  });
+  const data = await resp.json();
+  lcdEl.textContent = data.screen || "Error";
+  inpEl.value = "";
+  inpEl.placeholder = data.prompt || "Reply...";
+  inpEl.focus();
+}
+
+sendBtn.addEventListener("click", sendUssd);
+inpEl.addEventListener("keydown", function (e) {
+  if (e.key === "Enter") {
+    e.preventDefault();
+    sendUssd();
+  }
+});
+</script>
+{% endblock %}

@@ -48,5 +48,7 @@
   "approve": "Idhinisha",
   "reject": "Kataa",
   "print_page": "Chapisha",
-  "export_csv": "Pakua CSV"
+  "export_csv": "Pakua CSV",
+  "nav_ussd": "USSD *384*10#",
+  "listen_schedule": "Sikiliza Ratiba ya Malipo"
 }
